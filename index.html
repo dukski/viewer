@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Viewer</title>
+
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs" type="module"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin: 20px;
+        }
+
+        #controls {
+            margin-bottom: 20px;
+        }
+
+        input {
+            width: 400px;
+            padding: 8px;
+        }
+
+        button {
+            padding: 8px 15px;
+            cursor: pointer;
+        }
+
+        canvas {
+            border: 1px solid #ccc;
+            margin: 10px auto;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<h1>PDF Viewer</h1>
+
+<div id="controls">
+    <input type="text" id="pdfUrl" placeholder="Enter PDF URL">
+    <button onclick="loadFromUrl()">Load URL</button>
+    <br><br>
+    <input type="file" id="fileInput" accept="application/pdf">
+</div>
+
+<div id="viewer"></div>
+
+<script type="module">
+import * as pdfjsLib from "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs";
+
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
+
+const viewer = document.getElementById("viewer");
+
+async function renderPDF(source) {
+    viewer.innerHTML = "";
+
+    const pdf = await pdfjsLib.getDocument(source).promise;
+
+    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+
+        const viewport = page.getViewport({ scale: 1.5 });
+
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+
+        viewer.appendChild(canvas);
+
+        await page.render({
+            canvasContext: ctx,
+            viewport: viewport
+        }).promise;
+    }
+}
+
+window.loadFromUrl = async function () {
+    const url = document.getElementById("pdfUrl").value.trim();
+
+    if (!url) {
+        alert("Enter a PDF URL.");
+        return;
+    }
+
+    try {
+        await renderPDF(url);
+    } catch (err) {
+        alert("Could not load PDF.");
+        console.error(err);
+    }
+};
+
+document.getElementById("fileInput").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+
+    if (!file) return;
+
+    const arrayBuffer = await file.arrayBuffer();
+
+    try {
+        await renderPDF({ data: arrayBuffer });
+    } catch (err) {
+        alert("Could not load PDF.");
+        console.error(err);
+    }
+});
+</script>
+
+</body>
+</html>
